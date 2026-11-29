@@ -1,0 +1,20 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+*.tfvars.json
+override.tf
+*_override.tf
+
+# Secrets: never in a public repo
+*.pem
+id_rsa*
+id_ed25519*
+.vault_pass*
+.env
+*.retry
+
+# Local notes for Claude
+CLAUDE.local.md
