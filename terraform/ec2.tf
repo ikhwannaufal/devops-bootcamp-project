@@ -27,6 +27,7 @@ module "web_server" {
   private_ip             = "10.0.0.5"
   create_security_group  = false
   vpc_security_group_ids = [module.public_sg.id]
+  key_name               = "ikhwannaufal-key"
 
   create_eip = true
   eip_tags   = { Name = "devops-web-eip" }
@@ -36,6 +37,19 @@ module "web_server" {
   iam_role_use_name_prefix    = false
   iam_role_policies = merge(local.ssm_policy, {
     ECRReadOnly = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+  })
+}
+
+# Permission slip: may read ONE secret, the Ansible SSH key
+resource "aws_iam_policy" "read_ansible_key" {
+  name = "devops-read-ansible-key"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "ssm:GetParameter"
+      Resource = "arn:aws:ssm:ap-southeast-1:*:parameter/devops-final-project/ansible-private-key"
+    }]
   })
 }
 
@@ -57,8 +71,11 @@ module "ansible_controller" {
   iam_role_name               = "devops-ansible-controller-role"
   iam_role_use_name_prefix    = false
   iam_role_policies = merge(local.ssm_policy, {
-    ECRPowerUser = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPowerUser"
+    ECRPowerUser   = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPowerUser"
+    ReadAnsibleKey = aws_iam_policy.read_ansible_key.arn
   })
+  user_data                   = templatefile("userdata-controller.sh", {})
+  user_data_replace_on_change = true
 }
 
 # Monitoring server: private subnet, SSM only
@@ -74,6 +91,7 @@ module "monitoring_server" {
   private_ip             = "10.0.0.136"
   create_security_group  = false
   vpc_security_group_ids = [module.private_sg.id]
+  key_name               = "ikhwannaufal-key"
 
   create_iam_instance_profile = true
   iam_role_name               = "devops-monitoring-server-role"
