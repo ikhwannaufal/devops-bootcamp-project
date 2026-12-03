@@ -2,8 +2,10 @@
 # The controller runs this ONCE, as root, the first time it boots.
 
 # 1. Install the tools
-apt-get update
-apt-get install -y git ansible
+# Keep trying until it works: on a fresh apply the NAT gateway may not be ready yet
+until apt-get update && apt-get install -y git ansible; do
+  sleep 10
+done
 snap install aws-cli --classic
 
 # 2. Take the SSH key out of the safe box (SSM Parameter Store)
