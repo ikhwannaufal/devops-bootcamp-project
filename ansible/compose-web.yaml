@@ -1,0 +1,5 @@
+services:
+  ship:
+    image: 655503101621.dkr.ecr.ap-southeast-1.amazonaws.com/devops-bootcamp/final-project-ikhwannaufal:v1
+    ports: ["80:80"]
+    restart: unless-stopped
