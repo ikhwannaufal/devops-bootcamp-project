@@ -1,0 +1,31 @@
+- name: Run the ship app on the web server
+  hosts: web
+  become: true
+  vars:
+    ecr_registry: 655503101621.dkr.ecr.ap-southeast-1.amazonaws.com
+  tasks:
+    - name: Install the AWS CLI
+      command: snap install aws-cli --classic
+      args:
+        creates: /snap/bin/aws
+
+    - name: Log in to ECR
+      shell: /snap/bin/aws ecr get-login-password --region ap-southeast-1 | docker login --username AWS --password-stdin {{ ecr_registry }}
+      changed_when: false
+
+    - name: Create the app folder
+      file:
+        path: /opt/ship
+        state: directory
+
+    - name: Copy compose.yaml
+      copy:
+        src: compose-web.yaml
+        dest: /opt/ship/compose.yaml
+
+    - name: Start the app
+      command: docker compose up -d
+      args:
+        chdir: /opt/ship
+      register: up
+      changed_when: "'Started' in up.stderr"
