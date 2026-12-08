@@ -40,15 +40,18 @@ module "web_server" {
   })
 }
 
-# Permission slip: may read ONE secret, the Ansible SSH key
+# Permission slip: may read TWO secrets, the Ansible SSH key and the Grafana admin password
 resource "aws_iam_policy" "read_ansible_key" {
   name = "devops-read-ansible-key"
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Allow"
-      Action   = "ssm:GetParameter"
-      Resource = "arn:aws:ssm:ap-southeast-1:*:parameter/devops-final-project/ansible-private-key"
+      Effect = "Allow"
+      Action = "ssm:GetParameter"
+      Resource = [
+        "arn:aws:ssm:ap-southeast-1:*:parameter/devops-final-project/ansible-private-key",
+        "arn:aws:ssm:ap-southeast-1:*:parameter/devops-final-project/grafana-admin-password",
+      ]
     }]
   })
 }
