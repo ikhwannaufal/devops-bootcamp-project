@@ -1,0 +1,50 @@
+- name: Run Prometheus and Grafana on the monitoring server
+  hosts: monitoring
+  become: true
+  tasks:
+    - name: Read the Grafana admin password from SSM
+      command: >-
+        /snap/bin/aws ssm get-parameter --region ap-southeast-1 --with-decryption
+        --name /devops-final-project/grafana-admin-password
+        --query Parameter.Value --output text
+      delegate_to: localhost
+      become: false
+      register: grafana_password
+      changed_when: false
+      no_log: true
+
+    - name: Create the monitoring folder
+      file:
+        path: /opt/monitoring
+        state: directory
+
+    - name: Copy prometheus.yaml
+      copy:
+        src: prometheus.yaml
+        dest: /opt/monitoring/prometheus.yaml
+      notify: Restart Prometheus
+
+    - name: Copy compose.yaml
+      copy:
+        src: compose-monitoring.yaml
+        dest: /opt/monitoring/compose.yaml
+
+    - name: Write the Grafana password to .env
+      copy:
+        content: "GRAFANA_ADMIN_PASSWORD={{ grafana_password.stdout }}\n"
+        dest: /opt/monitoring/.env
+        mode: "0600"
+      no_log: true
+
+    - name: Start the monitoring stack
+      command: docker compose up -d
+      args:
+        chdir: /opt/monitoring
+      register: up
+      changed_when: "'Started' in up.stderr"
+
+  handlers:
+    - name: Restart Prometheus
+      command: docker compose restart prometheus
+      args:
+        chdir: /opt/monitoring
