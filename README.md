@@ -23,7 +23,7 @@ The project deploys the [Infratify/ship](https://github.com/Infratify/ship) web 
 | Containers | **Docker**, multi-stage build, **Amazon ECR** | The app is built and pushed by the controller, then pulled and run by the web server |
 | Monitoring | **Prometheus + Grafana** in Docker Compose | Scrapes node_exporter on the web server; a dashboard shows CPU, memory and disk |
 | Domain and access | **Cloudflare** DNS (proxied, SSL Flexible) and a **Cloudflare Tunnel** | The app is public on port 80 behind Cloudflare. Grafana is reachable only through an outbound tunnel; the monitoring server has no public IP and no open ports |
-| Docs | **GitHub Actions + GitHub Pages** | Publishes this README on every push to `main` |
+| Docs and CI | **GitHub Actions + GitHub Pages** | Publishes this README on every push to `main`, and checks Terraform formatting on every pull request |
 
 Secrets never go into git. The SSH key for Ansible, the Grafana admin password and the tunnel token are SecureStrings in **SSM Parameter Store**. Only the controller may read them, and Ansible writes them on the servers at run time with `no_log`.
 
@@ -99,7 +99,9 @@ devops-bootcamp-project/
 │   └── dashboard.json                  # Grafana dashboard (CPU, memory, disk)
 ├── images/                   # screenshots used below
 ├── _config.yml               # GitHub Pages: publish only this README and images/
-└── .github/workflows/pages.yaml        # publish this README to GitHub Pages
+└── .github/workflows/
+    ├── pages.yaml            # publish this README to GitHub Pages
+    └── format.yaml           # terraform fmt -check on every pull request
 ```
 
 ## Prerequisites
@@ -211,6 +213,13 @@ ansible-playbook playbook-monitoring.yaml   # Prometheus, Grafana, cloudflared o
 ### 7. Repeatable
 
 Every playbook can run again without changing anything. Tasks that would always report a change use `changed_when` (the ECR login is never a change, and `compose up` only counts as one when a container is `Started`).
+
+### 8. CI/CD with GitHub Actions
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| `.github/workflows/pages.yaml` | push to `main`, or by hand | `jekyll-build-pages` turns this README into a site; `deploy-pages` publishes it. It needs `pages: write` and `id-token: write`. `_config.yml` keeps `app/`, `terraform/` and `ansible/` out of the site |
+| `.github/workflows/format.yaml` | every pull request, and push to `main` | `terraform fmt -check -recursive -diff terraform/`. An unformatted file fails the check on the PR before it can be merged. It only has `contents: read` |
 
 ## Evidence
 
