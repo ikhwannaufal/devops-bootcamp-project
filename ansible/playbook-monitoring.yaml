@@ -13,6 +13,17 @@
       changed_when: false
       no_log: true
 
+    - name: Read the Cloudflare tunnel token from SSM
+      command: >-
+        /snap/bin/aws ssm get-parameter --region ap-southeast-1 --with-decryption
+        --name /devops-final-project/tunnel-token
+        --query Parameter.Value --output text
+      delegate_to: localhost
+      become: false
+      register: tunnel_token
+      changed_when: false
+      no_log: true
+
     - name: Create the monitoring folder
       file:
         path: /opt/monitoring
@@ -29,9 +40,11 @@
         src: compose-monitoring.yaml
         dest: /opt/monitoring/compose.yaml
 
-    - name: Write the Grafana password to .env
+    - name: Write the secrets to .env
       copy:
-        content: "GRAFANA_ADMIN_PASSWORD={{ grafana_password.stdout }}\n"
+        content: |
+          GRAFANA_ADMIN_PASSWORD={{ grafana_password.stdout }}
+          TUNNEL_TOKEN={{ tunnel_token.stdout }}
         dest: /opt/monitoring/.env
         mode: "0600"
       no_log: true
