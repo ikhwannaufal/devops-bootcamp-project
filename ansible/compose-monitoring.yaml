@@ -15,5 +15,10 @@ services:
       - grafana-data:/var/lib/grafana
     restart: unless-stopped
 
+  cloudflared:
+    image: cloudflare/cloudflared
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    restart: unless-stopped
+
 volumes:
   grafana-data:
