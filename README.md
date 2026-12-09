@@ -5,12 +5,12 @@
 | **Application** | [https://web.ikhwannaufal.my](https://web.ikhwannaufal.my) |
 | **Monitoring (Grafana)** | [https://monitoring.ikhwannaufal.my](https://monitoring.ikhwannaufal.my) |
 | **Repository** | [https://github.com/ikhwannaufal/devops-bootcamp-project](https://github.com/ikhwannaufal/devops-bootcamp-project) |
-| **This page (GitHub Pages)** | [https://ikhwannaufal.github.io/devops-bootcamp-project/](https://ikhwannaufal.github.io/devops-bootcamp-project/) |
+| **This page (GitHub Pages)** | [https://docs.ikhwannaufal.my](https://docs.ikhwannaufal.my) (also [ikhwannaufal.github.io/devops-bootcamp-project](https://ikhwannaufal.github.io/devops-bootcamp-project/), which redirects there) |
 
 
 ## Contents
 
-[Overview](#overview) · [Architecture](#architecture) · [Repository layout](#repository-layout) · [Prerequisites](#prerequisites) · [Step by step](#step-by-step) · [Evidence](#evidence) · [Daily routine](#daily-routine) · [Troubleshooting](#troubleshooting)
+[Overview](#overview) · [Architecture](#architecture) · [Repository layout](#repository-layout) · [Prerequisites](#prerequisites) · [Step by step](#step-by-step) · [Evidence](#evidence) · [Bonus](#bonus) · [Daily routine](#daily-routine) · [Troubleshooting](#troubleshooting)
 
 ## Overview
 
@@ -221,6 +221,12 @@ Every playbook can run again without changing anything. Tasks that would always 
 | `.github/workflows/pages.yaml` | push to `main`, or by hand | `jekyll-build-pages` turns this README into a site; `deploy-pages` publishes it. It needs `pages: write` and `id-token: write`. `_config.yml` keeps `app/`, `terraform/` and `ansible/` out of the site |
 | `.github/workflows/format.yaml` | every pull request, and push to `main` | `terraform fmt -check -recursive -diff terraform/`. An unformatted file fails the check on the PR before it can be merged. It only has `contents: read` |
 
+The site is served on my own domain, `docs.ikhwannaufal.my`:
+
+- Cloudflare DNS has a **CNAME** `docs` → `ikhwannaufal.github.io`, set to **DNS only** (grey cloud), so GitHub can verify the name and issue its own HTTPS certificate.
+- In GitHub, **Settings → Pages → Custom domain** is `docs.ikhwannaufal.my`, with **Enforce HTTPS** on.
+- A workflow-based Pages site needs no `CNAME` file in the repo.
+
 ## Evidence
 
 ### Infrastructure
@@ -337,6 +343,14 @@ web-server | FAILED | rc=28
 monitoring-server | CHANGED | rc=0 >> 200
 ```
 
+## Bonus
+
+| Bonus | Points | How it is done | Evidence |
+|---|---|---|---|
+| IAM least privilege per server | +2 | One role per server: web can only **pull** from ECR, the controller can **push** and read exactly 3 SSM parameters, monitoring has SSM only | `terraform/ec2.tf`, and the [IAM table](#architecture) above |
+| Code format checked in CI/CD | +2 | `.github/workflows/format.yaml` runs `terraform fmt -check` on every pull request and on `main` | The green **Check code format** runs in the [Actions tab](https://github.com/ikhwannaufal/devops-bootcamp-project/actions) |
+| Pages on my own domain | +2 | CNAME `docs.ikhwannaufal.my` → GitHub Pages, with HTTPS enforced | [https://docs.ikhwannaufal.my](https://docs.ikhwannaufal.my) |
+
 ## Daily routine
 
 The stack is destroyed every evening (`terraform destroy`) and rebuilt each morning:
@@ -363,4 +377,5 @@ What survives the destroy: the S3 state bucket, the ECR image, the SSM parameter
 | `https://monitoring...` returns error 530 | The tunnel has no running connector | Check `docker logs monitoring-cloudflared-1`; the tunnel should show Healthy |
 | `https://web...` doesn't load after a rebuild | The Elastic IP changed | Update the `web` A record to `terraform output web_public_ip` |
 | The Cloudflare dashboard is "temporarily unavailable" after MFA | A stale login cookie | Try an incognito window |
+| "Enforce HTTPS" is greyed out after adding the custom domain | GitHub's certificate isn't issued yet, or the `docs` record is proxied (orange cloud) | Set the record to DNS only and wait up to about 15 minutes |
 | The Pages deploy fails with a `GITHUB_TOKEN` permission error | The workflow lacks `pages: write` | `permissions:` with `pages: write` and `id-token: write` (see `.github/workflows/pages.yaml`) |
